@@ -341,6 +341,7 @@ Kolejność etapów = kolejność ważności. Gdy zabraknie czasu, najpierw upra
 | D10 | Cena certyfikatu (2026-10-02) | **rabat procentowy zamiast kwoty** | Kolumny `annual_cost` i `currency` usunięte, `discount_percent` 0–100; pulpit i raporty pokazują średni rabat |
 | D11 | Role (2026-10-02) | **profile stanowisk zamiast hierarchii** | `ADMIN`, `DIRECTOR`, `MANAGER`, `ACCOUNTANT`, `IT`, `OPERATOR`, `EMPLOYEE`; własne uprawnienia i zakres danych każdej roli (`Rbac::scope()`); D8 obowiązuje dla operatora |
 | D12 | Wnioski z e-maila (2026-10-02) | **odczyt deterministyczny + Biała Lista + zatwierdzenie przez operatora** | Aplikacja niczego nie zakłada sama — przygotowuje formularz; zakłada rekordy dopiero operator jednym przyciskiem (jedna transakcja) |
+| D13 | Firma osoby i płatnik certyfikatu (2026-11-26) | **historia okresów zamiast jednej wartości** | `beneficiary_employments` i `certificate_payers` (od–do); osoba może być w kilku firmach naraz; zmiana firmy nie archiwizuje certyfikatów; płatnik certyfikatu może być inną firmą niż pracodawca i zmieniać się z roku na rok; nic nie jest usuwane |
 
 ---
 
@@ -1065,6 +1066,36 @@ czyste; migracja `company_history` wykonana na bazie aplikacji po `mysqldump`; s
 (217 kolumn, 128 pozycji indeksów, 39 kluczy obcych, 2 `CHECK`). Interfejs sprawdzony w przeglądarce na kopii bazy
 (`CERTISUB_DB_NAME=assistent_ui`). Skrypt SQL danych testowych sprawdzony na świeżej kopii bazy: wynik identyczny jak
 generator, drugi import nic nie dopisuje.
+
+### Część pisemna — zgodność z działającą wersją demonstracyjną (2026-12-12)
+
+Na prośbę autora praca została sprawdzona i poprawiona tak, żeby opisywała **stan produkcji**
+(`subscriptionassistent.freedev.app`), a nie lokalne pliki. Fakty odczytano z działającej aplikacji
+(zalogowane konto administratora, interfejs i API) oraz z phpMyAdmin bazy demonstracyjnej; hasła i tokeny
+wdrożeniowe nie były potrzebne.
+
+**Stan produkcji (12.12.2026).** Pliki interfejsu na serwerze są bajt w bajt takie jak w commicie Etapu 12
+(porównanie skrótów SHA-256 jedenastu plików `assets/js`). Baza: 21 tabel, 217 kolumn, 128 pozycji indeksów,
+39 kluczy obcych (te same liczby co w bazie lokalnej i testowej), silnik **MariaDB** (lokalnie MySQL 8.4);
+piętnaście migracji, ostatnia `company_history`. Dane: 312 certyfikatów (249 bieżących, 63 w archiwum), 154 osoby,
+38 firm, 205 okresów zatrudnienia, 316 okresów płatników, 114 zadań, 51 zaproszeń, 8 wniosków e-mail, 6 szablonów
+wiadomości, 3 szablony odczytu, 19 kont w siedmiu rolach, 757 zdarzeń. Mediana czasu odpowiedzi API z przeglądarki:
+wyszukiwarka 104 ms, lista certyfikatów 95 ms, historia firm 90 ms.
+
+**Zmiany w pracy.** Liczby testów (422: 214 jednostkowych + 208 integracyjnych, 56 klas, 22 191 asercji, 51 s;
+PHPStan 5 i CS czyste w 224 plikach), tabele testów z klasami `CompanyHistoryTest`, `LapsedCertificateTest`,
+`VendorNoticeIntakeTest`, `TransferAndTemplatesTest`, scenariusze S11–S12, liczby schematu i rozmiar kodu;
+rozdział 3 (zakres, decyzja D13, reguła przeterminowanych certyfikatów kwalifikowanych, wymagania, UC6 „Zmiana
+firmy osoby”); rozdział 4 (21 tabel, nowe tabele i opisy, diagram ERD po Etapie 12 z trzema nowymi tabelami);
+rozdział 5 (komponenty `FileDrop`/`SearchSelect`/`textFilter`, nowy podrozdział 5.6 o historii firm i płatników);
+rozdział 6 (przeterminowane kwalifikowane, szablony i szablony odczytu, wymiana danych kont i szablonów, powiadomienia
+dostawców); rozdział 7 (tabela wskaźników z danymi produkcji, uwaga o MariaDB, zapis przebiegu testów jako
+listing `docs/testy/przebieg-testow-2026-12-12.txt` zamiast starego zrzutu); rozdziały 8–9 i załącznik C.
+
+**Zrzuty z produkcji** (folder „z produkcji 2026-12-12” obok pozostałych zrzutów, poza repozytorium): pulpit, lista
+osób, karta osoby, szczegóły osoby z firmami, okno „Przenieś do firmy”, archiwum „Historia firm”, import i eksport,
+szablony odczytu, lista tabel w phpMyAdmin (21 tabel). Zrzuty przycinane tak, by nie pokazywały panelu konta
+w lewym dolnym rogu ani tabeli z nazwami kont testowych.
 
 ---
 ## Załącznik A — Oficjalny opis pracy (dosłownie, przekazany 2026-09-16)

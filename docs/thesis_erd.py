@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Diagram ERD bazy CertiSub Assistant — jedno źródło geometrii dla PDF (fpdf2) i SVG.
 
-Dane odpowiadają database/schema.sql po Etapie 10. Pomija się klucze obce do `users`, które
+Dane odpowiadają database/schema.sql po Etapie 12. Pomija się klucze obce do `users`, które
 tylko wskazują autora albo wykonawcę (created_by_user_id itd.), żeby rysunek pozostał czytelny —
 pełna lista kluczy jest w docs/BAZA_DANYCH.md i docs/erd/certisub.dbml.
 """
@@ -23,7 +23,7 @@ TABLES: dict[str, tuple[float, float, list[tuple[str, str]]]] = {
     ]),
     "beneficiaries": (8, 66, [
         ("PK", "id"), ("", "first_name"), ("", "last_name"), ("", "email"),
-        ("FK", "payer_id (NOT NULL)"), ("FK", "created_by_user_id"), ("", "archived_at"),
+        ("FK", "payer_id (firma główna)"), ("FK", "created_by_user_id"), ("", "archived_at"),
     ]),
     "registration_drafts": (8, 106, [
         ("PK", "id"), ("", "status"), ("", "source"), ("UK", "message_id"), ("UK", "content_hash"),
@@ -34,7 +34,7 @@ TABLES: dict[str, tuple[float, float, list[tuple[str, str]]]] = {
     "certificates": (66, 24, [
         ("PK", "id"), ("", "name"), ("", "certificate_type"), ("UK", "serial_number"),
         ("UK", "issuer"), ("", "valid_from"), ("", "expiry_date"), ("", "renewal_lead_days"),
-        ("FK", "user_id"), ("FK", "beneficiary_id"), ("FK", "payer_id"),
+        ("FK", "user_id"), ("FK", "beneficiary_id"), ("FK", "payer_id (bieżący)"),
         ("FK", "previous_certificate_id"), ("", "status"), ("", "discount_percent"),
         ("", "billing_cycle"), ("", "payment_status"), ("", "archived_at"),
     ]),
@@ -81,6 +81,18 @@ TABLES: dict[str, tuple[float, float, list[tuple[str, str]]]] = {
         ("PK", "id"), ("", "original_name"), ("UK", "stored_name"), ("", "mime_type"),
         ("", "size_bytes"), ("", "sha256"), ("FK", "uploaded_by_user_id"),
     ]),
+    "beneficiary_employments": (66, 140, [
+        ("PK", "id"), ("FK", "beneficiary_id"), ("FK", "payer_id"), ("", "started_on"),
+        ("", "ended_on"), ("", "note"), ("UK", "open_marker (wyliczana)"),
+    ]),
+    "certificate_payers": (66, 172, [
+        ("PK", "id"), ("FK", "certificate_id"), ("FK", "payer_id"), ("", "started_on"),
+        ("", "ended_on"), ("", "note"), ("UK", "open_marker (wyliczana)"),
+    ]),
+    "reading_rules": (240, 24, [
+        ("PK", "id"), ("UK", "name"), ("UK", "field"), ("UK", "label"),
+        ("", "sender_match"), ("", "subject_match"), ("", "is_active"),
+    ]),
     "events": (240, 160, [
         ("PK", "id"), ("", "entity_type"), ("", "entity_id"), ("", "event_type"), ("", "user_id"),
         ("", "certificate_id"), ("", "beneficiary_id"), ("", "payer_id"), ("", "payload (JSON)"),
@@ -108,6 +120,8 @@ RELATIONS: list[tuple[list[tuple[float, float]], str, str]] = [
     ([(232, 145.5), (265, 145.5), (265, 99)], "N", "1"),                            # łącznik -> załącznik
     ([(58, 130), (62, 130), (62, 80), (66, 80)], "N", "0..1"),                      # wniosek -> certyfikat
     ([(33, 106), (33, 93)], "N", "0..1"),                                           # wniosek -> osoba
+    ([(58, 89), (60, 89), (60, 148), (66, 148)], "1", "N"),                         # osoba -> okresy w firmach
+    ([(116, 78), (118.5, 78), (118.5, 176), (116, 176)], "1", "N"),                 # certyfikat -> okresy płatnika
 ]
 
 GROUP = (121.0, 115.0, 56.0, 80.0, "Logowanie i ustawienia")
@@ -118,6 +132,7 @@ LEGEND = [
     "Dla czytelności pominięto klucze obce do users, które wskazują tylko autora lub wykonawcę "
     "(created_by_user_id, sent_by_user_id, uploaded_by_user_id, updated_by_user_id, "
     "user_id w email_verifications), oraz wskazania wniosku na firmy (matched_/result_payer_id).",
+    "Okresy (beneficiary_employments, certificate_payers) wskazują ponadto firmę (payer_id → payers) i autora (created_by_user_id → users); tych kresek nie narysowano.",
     "Tabele events i login_attempts nie mają kluczy obcych celowo.",
 ]
 
@@ -212,7 +227,7 @@ def write_svg(path: Path) -> None:
         'font-family="Arial, Helvetica, sans-serif">',
         '<rect width="297" height="210" fill="#ffffff"/>',
         '<text x="8" y="10" font-size="5" font-weight="bold" fill="#1e3a5f">'
-        'CertiSub Assistant — diagram ERD bazy assistent_subscriptions (stan po Etapie 10)</text>',
+        'CertiSub Assistant — diagram ERD bazy assistent_subscriptions (stan po Etapie 12)</text>',
     ]
     gx, gy, gw, gh, gtitle = GROUP
     parts.append(

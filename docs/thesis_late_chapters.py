@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Rozdziały 3–4 części pisemnej (stan aplikacji po Etapie 10); rozdziały 5–9 w thesis_chapters_5_9.py."""
+"""Rozdziały 3–4 części pisemnej (stan aplikacji po Etapie 12); rozdziały 5–9 w thesis_chapters_5_9.py."""
 
 from __future__ import annotations
 
@@ -30,9 +30,10 @@ def chapter3(pdf) -> None:
         "użytkowników certyfikatów i firmy, proces odnowień z listą zadań ToDo, szablony wiadomości "
         "i załączniki, rejestr zaproszeń i przypomnień, raporty perspektyw (użytkownika, płatnika, "
         "administratora), wyszukiwarkę globalną, wymianę danych (import i eksport CSV, XML oraz import "
-        "wiadomości EML), panel administracyjny z kontami i rolami stanowisk, a także — dodane w ostatnim "
-        "etapie prac — wnioski o certyfikat przesyłane e-mailem, powiadomienia wewnętrzne między kontami "
-        "i filtr firm."
+        "wiadomości EML), panel administracyjny z kontami i rolami stanowisk, a także rozszerzenia dodane "
+        "w ostatnich etapach prac: wnioski o certyfikat przesyłane e-mailem (z własnymi szablonami "
+        "odczytu wiadomości dostawców), powiadomienia wewnętrzne między kontami, filtr firm oraz historię "
+        "firm osoby i płatników certyfikatu."
     )
     pdf.paragraph(
         "Pierwotna koncepcja projektu obejmowała również osobisty moduł subskrypcji konsumenckich "
@@ -48,7 +49,7 @@ def chapter3(pdf) -> None:
         "poświęconym kierunkom rozwoju jako powiązany, lecz niezależny projekt."
     )
     pdf.paragraph(
-        "W trakcie realizacji dwie decyzje zmieniły pierwotny model danych. Po pierwsze, zamiast kwoty "
+        "W trakcie realizacji trzy decyzje zmieniły pierwotny model danych. Po pierwsze, zamiast kwoty "
         "certyfikatu system przechowuje rabat procentowy (decyzja D10): organizacje negocjują warunki "
         "z wystawcami, a informacja o stopniu upustu jest dla personelu ważniejsza niż cennik, który "
         "zmienia się niezależnie od aplikacji. Po drugie, od Etapu 10 obowiązuje łańcuch zależności "
@@ -56,12 +57,23 @@ def chapter3(pdf) -> None:
         "a certyfikat kwalifikowany nie istnieje bez osoby, której dotyczy. Reguła jest wymuszana "
         "jednocześnie przez bazę danych, usługi i interfejs (podrozdział 4.4)."
     )
+    pdf.paragraph(
+        "Po trzecie, od Etapu 12 firma osoby nie jest jedną wartością, lecz historią okresów (decyzja "
+        "D13). Przegląd aplikacji na danych zbliżonych do rzeczywistych pokazał, że ta sama osoba bywa "
+        "zatrudniona w kilku firmach naraz, zmienia pracodawcę w trakcie ważności certyfikatu, a "
+        "certyfikat opłaca czasem inna firma niż pracodawca i płatnik zmienia się z roku na rok. "
+        "Dlatego zmiana firmy kończy dotychczasowy okres i otwiera nowy, certyfikaty osoby nie są przy "
+        "tym archiwizowane, a poprzednie firmy i poprzedni płatnicy pozostają w historii, którą można "
+        "przeszukiwać w archiwum. Uzupełnia to reguła przeterminowanych certyfikatów kwalifikowanych "
+        "(Etap 11): po upływie ważności nie ma czego odnawiać — taki certyfikat nie podlega zaproszeniom, "
+        "przypomnieniom ani odnowieniu i można go jedynie zarchiwizować."
+    )
 
     pdf.subheading("3.2. Wymagania funkcjonalne")
     pdf.paragraph(
         "Wymagania wynikają z oficjalnego opisu pracy (Załącznik A) i zostały ponumerowane F1–F19. "
         "Poniższa lista grupuje je tematycznie; ostatnie pozycje to rozszerzenia dodane przez autora w "
-        "Etapie 10. System powinien umożliwiać:"
+        "Etapach 10–12. System powinien umożliwiać:"
     )
     for item in [
         "logowanie personelu adresem e-mail i hasłem z potwierdzeniem adresu linkiem z wiadomości, "
@@ -80,15 +92,26 @@ def chapter3(pdf) -> None:
         "oznaczaniem odpowiedzi (F13, F14),",
         "raporty perspektyw: karty użytkownika certyfikatu i płatnika z datami odnowienia, ścieżką "
         "realizacji i osią czasu oraz widok administratora (F6, F7, F8, F17),",
-        "eksport danych do CSV i XML (listy, karty raportowe, harmonogram, dziennik zdarzeń) oraz import "
-        "z CSV, XML i wiadomości e-mail (EML) z podglądem każdego wiersza przed zapisem (F9, F10),",
+        "eksport danych do CSV i XML (listy, karty raportowe, harmonogram, dziennik zdarzeń, historia firm) "
+        "oraz import z CSV, XML i wiadomości e-mail (EML) z podglądem każdego wiersza przed zapisem; "
+        "wymianą objęte są także konta personelu (bez haseł), szablony wiadomości i szablony odczytu "
+        "(F9, F10),",
         "wyszukiwanie certyfikatów, osób i firm wraz z powiązaniami i podaniem powodu dopasowania (F16),",
         "obsługę planu kont z rolami stanowisk i zakresem danych zależnym od roli (F19),",
         "przyjmowanie wniosków o certyfikat przesłanych e-mailem: odczyt danych z wiadomości, "
-        "uzupełnienie danych firmy z rejestru po NIP-ie, kolejka robocza operatora i zatwierdzenie "
-        "jednym przyciskiem (rozszerzenie),",
+        "uzupełnienie danych firmy z rejestrów publicznych po NIP-ie, własne szablony odczytu dla "
+        "wiadomości dostawców certyfikatów, kolejka robocza operatora i zatwierdzenie jednym "
+        "przyciskiem (rozszerzenie),",
         "powiadomienia wewnętrzne między kontami (wiadomości, prośby o uzupełnienie danych, zgłoszenia "
         "błędów, komunikaty systemowe) oraz filtr firm zawężający pracę do wybranych podmiotów "
+        "(rozszerzenie),",
+        "prowadzenie historii firm osoby (kilka firm naraz, okresy od–do, przyciski przeniesienia, "
+        "dodania i zakończenia) oraz historii płatników certyfikatu rok do roku, z przeszukiwalnym "
+        "archiwum „Historia firm” (rozszerzenie),",
+        "obsługę przeterminowanych certyfikatów kwalifikowanych wyłącznie przez archiwizację, bez "
+        "zaproszeń, przypomnień i odnowienia (rozszerzenie),",
+        "wygodną obsługę plików i list w interfejsie: wspólne pole na plik (przeciągnięcie, wybór lub "
+        "wklejenie), listy wyboru z filtrowaniem w trakcie pisania i filtry tekstowe z operatorami "
         "(rozszerzenie),",
         "obsługę wielu języków interfejsu (PL jako domyślny, EN, ES, DE, UK).",
     ]:
@@ -144,7 +167,7 @@ def chapter3(pdf) -> None:
             ["Informatyk (IT)", "certyfikaty techniczne (SSL, podpis kodu, domena, SaaS, chmura, inne)",
              "dodawanie i edycja certyfikatów technicznych, zadania, zaproszenia; bez certyfikatów kwalifikowanych"],
             ["Operator (OPERATOR)", "własne i przydzielone certyfikaty oraz powiązane osoby i firmy (D8)",
-             "ewidencja w swoim zakresie, zadania, zaproszenia, sprawdzanie wniosków e-mail"],
+             "ewidencja w swoim zakresie, zmiana firmy osoby, zadania, zaproszenia, sprawdzanie wniosków e-mail, archiwizacja przeterminowanych certyfikatów kwalifikowanych"],
             ["Pracownik (EMPLOYEE)", "wyłącznie własne certyfikaty i ich firmy",
              "tylko odczyt, własne zadania, raporty, powiadomienia"],
         ],
@@ -171,7 +194,11 @@ def chapter3(pdf) -> None:
         "eksport zestawienia do CSV.",
         "UC5 — Wniosek z e-maila (operator): wiadomość z danymi wnioskodawcy zostaje zamieniona na "
         "formularz z danymi firmy z rejestru VAT; operator sprawdza i zatwierdza wniosek.",
-        "UC6 — Administracja (administrator): założenie konta z rolą, przekazanie rekordów odchodzącego "
+        "UC6 — Zmiana firmy osoby (operator, menedżer): przycisk „Przenieś do firmy” kończy okres w "
+        "dotychczasowej firmie w dniu zmiany i otwiera nowy; certyfikaty osoby zostają w ewidencji, a "
+        "ewentualną zmianę płatnika wskazuje się osobno; dawne firmy widać na karcie osoby i w archiwum "
+        "„Historia firm”.",
+        "UC7 — Administracja (administrator): założenie konta z rolą, przekazanie rekordów odchodzącego "
         "pracownika, zmiana progów procesu odnowień, przegląd dziennika zdarzeń.",
     ]:
         pdf.bullet(item)
@@ -221,10 +248,11 @@ def chapter4(pdf) -> None:
 
     pdf.subheading("4.1. Model pojęciowy danych")
     pdf.paragraph(
-        "Model danych obejmuje sześć grup encji. Centralną encją jest certyfikat, powiązany jednocześnie "
+        "Model danych obejmuje siedem grup encji. Centralną encją jest certyfikat, powiązany jednocześnie "
         "z kontem opiekuna (personel), użytkownikiem certyfikatu (beneficjentem) i firmą-płatnikiem, a "
         "poprzez pole previous_certificate_id — także z poprzednim certyfikatem w łańcuchu kolejnych "
-        "odnowień. Baza liczy 18 tabel (17 tabel domenowych i tabelę schema_migrations)."
+        "odnowień. Od Etapu 12 firma osoby i płatnik certyfikatu są dodatkowo zapisywane jako historia "
+        "okresów. Baza liczy 21 tabel (20 tabel domenowych i tabelę schema_migrations)."
     )
     pdf.paragraph("Główne encje i ich rola w systemie:")
     for item in [
@@ -240,6 +268,11 @@ def chapter4(pdf) -> None:
         "z tabelami łączącymi — treści i pliki wielokrotnego użytku oraz rejestr wysyłek,",
         "Wniosek z e-maila (registration_drafts) i powiadomienie (notifications) — kolejka robocza "
         "operatora i komunikacja wewnętrzna,",
+        "Okres zatrudnienia (beneficiary_employments) i okres płatnika certyfikatu (certificate_payers) — "
+        "historia firm osoby i płatników certyfikatu z datami od–do; kilka otwartych okresów naraz "
+        "(osoba w kilku firmach), najwyżej jeden otwarty okres płatnika certyfikatu,",
+        "Szablon odczytu (reading_rules) — własne etykiety, po których czytnik wniosków rozpoznaje pola "
+        "w wiadomościach wskazanych dostawców,",
         "Zdarzenie (events) i ustawienie (settings) — historia operacji i administracyjne nadpisania "
         "progów procesu odnowień,",
         "Tabele obsługujące logowanie: email_verifications, login_attempts oraz login_otps "
@@ -247,9 +280,11 @@ def chapter4(pdf) -> None:
     ]:
         pdf.bullet(item)
     pdf.paragraph(
-        "Relacje między głównymi encjami: firma 1–N użytkownik certyfikatu (relacja obowiązkowa), "
-        "użytkownik certyfikatu 1–N certyfikat, firma 1–N certyfikat (certyfikat może być opłacany przez "
-        "inną firmę niż domyślna firma beneficjenta, np. po zmianie pracodawcy), certyfikat 1–N zadanie "
+        "Relacje między głównymi encjami: firma 1–N użytkownik certyfikatu (firma główna, relacja "
+        "obowiązkowa), firma N–M użytkownik certyfikatu poprzez okresy zatrudnienia (osoba może pracować "
+        "w kilku firmach naraz), użytkownik certyfikatu 1–N certyfikat, firma 1–N certyfikat (certyfikat "
+        "może być opłacany przez inną firmę niż pracodawca osoby, a bieżącego płatnika wskazuje jedyny "
+        "otwarty okres w certificate_payers), certyfikat 1–N zadanie "
         "odnowieniowe (co najwyżej jedno zadanie otwarte naraz), zadanie 1–N zaproszenie, szablon N–N "
         "załącznik, a wszystkie encje biznesowe łączy relacja 1–N ze zdarzeniami historii."
     )
@@ -257,13 +292,13 @@ def chapter4(pdf) -> None:
     pdf.subheading("4.2. Diagram ERD")
     pdf.paragraph(
         "Rysunek na następnej stronie przedstawia pełny model związków encji (ERD) bazy "
-        "assistent_subscriptions: tabele, klucze główne, obce i unikalne oraz kardynalność relacji "
+        "assistent_subscriptions (21 tabel): tabele, klucze główne, obce i unikalne oraz kardynalność relacji "
         "opisanych w podrozdziale 4.1. Dla czytelności pominięto klucze obce do tabeli users, które "
         "wskazują wyłącznie autora lub wykonawcę zapisu; pełną listę zawierają plik database/schema.sql "
         "oraz dokument docs/BAZA_DANYCH.md."
     )
     pdf.add_page(orientation="L")
-    pdf.figure_caption("Diagram ERD bazy danych assistent_subscriptions (stan po Etapie 10)", y=7)
+    pdf.figure_caption("Diagram ERD bazy danych assistent_subscriptions (stan po Etapie 12)", y=7)
     thesis_erd.draw_pdf(pdf)
     thesis_erd.write_svg(ERD_SVG)
     pdf.add_page()
@@ -273,8 +308,12 @@ def chapter4(pdf) -> None:
         "Baza działa na silniku InnoDB ze zestawem znaków utf8mb4 (pełne wsparcie Unicode, w tym polskich "
         "znaków diakrytycznych). Schemat jest utrzymywany w dwóch równoważnych postaciach: jako plik "
         "database/schema.sql (świeża instalacja) oraz jako ciąg idempotentnych migracji (aktualizacja "
-        "istniejących baz); oba źródła dają identyczny kształt bazy — 190 kolumn, 87 pozycji indeksów, "
-        "32 klucze obce i 2 ograniczenia CHECK — co sprawdzono porównaniem information_schema."
+        "istniejących baz); oba źródła dają identyczny kształt bazy — 217 kolumn, 128 pozycji indeksów, "
+        "39 kluczy obcych i 2 ograniczenia CHECK (bez tabeli schema_migrations) — co sprawdzono "
+        "porównaniem information_schema. Tę samą strukturę (21 tabel, 39 kluczy obcych) ma baza "
+        "wersji demonstracyjnej, która na hostingu działa na MariaDB; jedyna różnica widoczna w "
+        "information_schema to to, że MariaDB wykazuje kolumny JSON jako dodatkowe ograniczenia "
+        "sprawdzające poprawność dokumentu."
     )
     pdf.data_table(
         "Tabele bazy danych i ich przeznaczenie",
@@ -282,12 +321,15 @@ def chapter4(pdf) -> None:
         [
             ["users", "konta personelu: rola, skrót hasła, potwierdzenie adresu, filtr firm, powiązanie z osobą"],
             ["payers", "firmy (płatnicy): nazwa, NIP, adres, osoba kontaktowa"],
-            ["beneficiaries", "użytkownicy certyfikatów: dane osobowe, obowiązkowa firma"],
+            ["beneficiaries", "użytkownicy certyfikatów: dane osobowe, obowiązkowa firma główna"],
+            ["beneficiary_employments", "historia firm osoby: okresy od–do, kilka firm naraz"],
             ["certificates", "certyfikaty i usługi: typ, numer seryjny, wystawca, daty, rabat, płatność"],
+            ["certificate_payers", "historia płatników certyfikatu: okresy od–do, jeden otwarty"],
             ["renewal_tasks", "lista ToDo: zadania odnowień ze statusem, priorytetem i przydziałem"],
             ["email_templates", "szablony wiadomości (kod + język)"],
             ["attachments, email_template_attachments, invitation_attachments", "biblioteka plików i jej powiązania z szablonami oraz zaproszeniami"],
             ["invitations", "rejestr zaproszeń i przypomnień z treścią z chwili wysyłki"],
+            ["reading_rules", "szablony odczytu: własne etykiety czytnika wniosków dla wskazanych nadawców"],
             ["registration_drafts", "wnioski o certyfikat odczytane z e-maili — kolejka robocza operatora"],
             ["notifications", "powiadomienia wewnętrzne między kontami (wątki, prośby, komunikaty systemowe)"],
             ["events", "historia zdarzeń (oś czasu, dziennik administratora), bez kluczy obcych"],
@@ -312,7 +354,8 @@ def chapter4(pdf) -> None:
         "created_by_user_id (kto wprowadził rekord — podstawa zakresu danych operatora), archived_at. "
         "Użytkownik certyfikatu: imię, nazwisko, kontakt, notatki oraz payer_id — kolumna NOT NULL z "
         "kluczem obcym ON DELETE RESTRICT, więc osoba nie istnieje bez firmy, a firmy z osobami nie da "
-        "się usunąć."
+        "się usunąć. Od Etapu 12 payer_id oznacza firmę główną osoby, czyli jedną z jej firm z otwartym "
+        "okresem w beneficiary_employments."
     )
     pdf.subheading("certificates", 11)
     pdf.paragraph(
@@ -325,6 +368,18 @@ def chapter4(pdf) -> None:
         "Rabat przechowuje kolumna discount_percent DECIMAL(5,2) z ograniczeniem CHECK od 0 do 100; "
         "interfejs pokazuje go z minusem (np. -5%). Ograniczenie chk_certificates_qualified_user "
         "wymaga użytkownika certyfikatu dla typów kwalifikowanych."
+    )
+    pdf.subheading("beneficiary_employments i certificate_payers", 11)
+    pdf.paragraph(
+        "Obie tabele mają ten sam układ: powiązanie (beneficiary_id albo certificate_id), payer_id, "
+        "started_on, ended_on (NULL dla okresu otwartego), note i autora wpisu. Kolumna wyliczana "
+        "open_marker (1 dla okresu otwartego, NULL dla zamkniętego) w unikalnym kluczu realizuje regułę "
+        "„co najwyżej jeden otwarty okres”: w beneficiary_employments na parę osoba–firma (osoba może "
+        "mieć kilka otwartych okresów w różnych firmach), w certificate_payers na certyfikat (jeden "
+        "bieżący płatnik, odpowiadający certificates.payer_id). Klucze obce mają akcję CASCADE, bo "
+        "rekordów nadrzędnych się nie usuwa — archiwizuje się je, a okresy zamyka usługa. Zapis okresów "
+        "wykonuje jedna klasa pomocnicza (CompanyHistory), wołana przez usługi osób i certyfikatów, więc "
+        "reguły zmiany firmy i płatnika są w jednym miejscu."
     )
     pdf.subheading("renewal_tasks", 11)
     pdf.paragraph(
@@ -342,6 +397,14 @@ def chapter4(pdf) -> None:
         "SHA-256; ich powiązania z szablonami i zaproszeniami to tabele łączące N–N. Zaproszenie zapisuje "
         "treść z chwili wysyłki (niezależnie od późniejszych zmian szablonu), odbiorcę, status "
         "(queued / sent / failed / responded / closed), licznik i termin następnego przypomnienia."
+    )
+    pdf.subheading("reading_rules", 11)
+    pdf.paragraph(
+        "Szablon odczytu wiąże etykietę z polem wniosku: name (nazwa szablonu, zwykle dostawca), field "
+        "(pole formularza, które etykieta oznacza), label (tekst etykiety w wiadomości), opcjonalne "
+        "warunki sender_match i subject_match (fragmenty tekstu, bez wyrażeń regularnych, aby plik z "
+        "importu nie mógł spowolnić odbioru poczty) oraz is_active. Trójka (name, field, label) jest "
+        "unikalna."
     )
     pdf.subheading("registration_drafts i notifications", 11)
     pdf.paragraph(
@@ -362,7 +425,7 @@ def chapter4(pdf) -> None:
     )
     pdf.paragraph(
         "Poniższe zrzuty przedstawiają bazę wdrożoną w wersji demonstracyjnej na bezpłatnym hostingu, "
-        "oglądaną w phpMyAdmin: listę 18 tabel oraz zawartość tabeli certyfikatów."
+        "oglądaną w phpMyAdmin: listę 21 tabel oraz zawartość tabeli certyfikatów."
     )
     screenshot(pdf, "pma_tables", "Lista tabel bazy w phpMyAdmin (wersja demonstracyjna)", 160)
     screenshot(pdf, "pma_certificates", "Zawartość tabeli certificates w phpMyAdmin (dane demonstracyjne)", 165)

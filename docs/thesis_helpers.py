@@ -18,13 +18,13 @@ SHOTS: dict[str, tuple[str, int | tuple[int, int, int, int]]] = {
     "landing_track": ("{33845ACC-A59B-4547-A6CD-2220B124CA77}.png", 75),
     "landing_features": ("{3455A5C5-37CE-4DA3-90AC-7384584CD373}.png", 70),
     "login": ("{8D18B123-4E72-43E2-AF71-B4ACDE1B05F3}.png", 79),
-    "dashboard": ("{476658DF-5732-4562-8FFB-94274E07271C}.png", 73),
+    "dashboard": ("z produkcji 2026-12-12/01-pulpit.jpg", (0, 0, 1524, 520)),
     "certificates": ("{FE5951B9-9856-4402-933A-8FC358480E02}.png", 76),
-    "beneficiaries": ("{47C5C5B8-F036-4830-958E-57684588CB62}.png", 70),
+    "beneficiaries": ("z produkcji 2026-12-12/02-lista-osob.jpg", (0, 0, 1524, 712)),
     "reports": ("{7C0FFD76-E595-456C-B102-56A557385745}.png", 75),
     "todo": ("{BCDD60F0-E6DF-4086-937A-2B7B31A4A5F0}.png", 4),
     "accounts": ("{89341204-50ED-4BA2-B481-3BC32B470C82}.png", 77),
-    "pma_tables": ("{F4C463CF-5CA1-4803-911A-1463B51F8846}.png", 77),
+    "pma_tables": ("z produkcji 2026-12-12/09-phpmyadmin-tabele.jpg", (0, 0, 700, 530)),
     "pma_certificates": ("{BA191E7E-FC12-47EB-A0DE-C5D6A05971A9}.png", 73),
     # zrzuty przesłane w czacie 23.10.2026 (skopiowane do podfolderu „z czatu”)
     "form_cert": ("z czatu/01-formularz-certyfikatu.png", (88, 310, 992, 1600)),
@@ -39,7 +39,7 @@ SHOTS: dict[str, tuple[str, int | tuple[int, int, int, int]]] = {
     "invitations": ("z czatu/10-zaproszenia-rejestr.png", 75),
     "mailtrap_mail": ("z czatu/11-mailtrap-ustaw-haslo.png", 75),
     "gmail_mail": ("z czatu/12-gmail-ustaw-haslo.png", (250, 190, 1700, 650)),
-    "exchange": ("z czatu/13-import-eksport.png", 71),
+    "exchange": ("z produkcji 2026-12-12/07-import-eksport.jpg", (0, 0, 1524, 712)),
     "events": ("z czatu/14-dziennik-zdarzen.png", 77),
     "registrations": ("z czatu/15-wnioski-email.png", 75),
     "notifications": ("z czatu/16-powiadomienia.png", 74),
@@ -51,6 +51,12 @@ SHOTS: dict[str, tuple[str, int | tuple[int, int, int, int]]] = {
     "invitation_mail": ("z czatu/18-mailtrap-zaproszenie.png", (0, 105, 1909, 992)),
     "registration_review": ("z czatu/19-wniosek-sprawdzenie.png", (0, 105, 1890, 1001)),
     "tests_run": ("z czatu/20-przebieg-testow.png", (0, 86, 1059, 1177)),
+    # zrzuty z działającej wersji demonstracyjnej na produkcji, 12.12.2026 (Etapy 11 i 12)
+    "person_card": ("z produkcji 2026-12-12/03-karta-osoby.jpg", (0, 0, 1524, 712)),
+    "person_companies": ("z produkcji 2026-12-12/04-osoba-firmy-szczegoly.jpg", (0, 0, 1524, 712)),
+    "company_move": ("z produkcji 2026-12-12/05-przenies-do-firmy.jpg", (0, 0, 1524, 712)),
+    "archive_history": ("z produkcji 2026-12-12/06-archiwum-historia-firm.jpg", (0, 0, 1524, 712)),
+    "reading_rules": ("z produkcji 2026-12-12/08-szablony-odczytu.jpg", (0, 0, 1524, 420)),
 }
 
 _cache: dict[str, str | None] = {}
@@ -165,8 +171,8 @@ def draw_architecture(pdf) -> None:
          "Validator, Transaction, EventLogger, Cache",
          "RenewalScanner → TaskService → InvitationService",
          "Registration*, Notification*, Import/Export, Report/Search"])
-    box(x0, y0 + 86, 105, 17, "Dane — PDO (prepared statements) → MySQL 8",
-        ["18 tabel InnoDB, utf8mb4; migracje idempotentne (MigrationRunner)",
+    box(x0, y0 + 86, 105, 17, "Dane — PDO (prepared statements) → MySQL 8 / MariaDB",
+        ["21 tabel InnoDB, utf8mb4; migracje idempotentne (MigrationRunner)",
          "pliki: storage/attachments, storage/intake, storage/cache"])
     arrow(x0 + 52, y0 + 19, x0 + 52, y0 + 27, "fetch(), JSON")
     arrow(x0 + 52, y0 + 46, x0 + 52, y0 + 54)

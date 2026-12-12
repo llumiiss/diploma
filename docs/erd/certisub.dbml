@@ -1,4 +1,4 @@
-// CertiSub Assistant — schemat bazy assistent_subscriptions (stan po Etapie 10, źródło: database/schema.sql)
+// CertiSub Assistant — schemat bazy assistent_subscriptions (stan po Etapie 12, źródło: database/schema.sql)
 // Jak użyć: wklej całość w https://dbdiagram.io/d (przycisk „Create new diagram” -> zastąp zawartość edytora),
 // ułóż tabele myszą i wyeksportuj PNG / PDF (Export). Pełny opis tabel: docs/BAZA_DANYCH.md.
 
@@ -252,6 +252,50 @@ Table login_otps {
   Note: 'historia logowań kodem OTP sprzed Etapu 9 — aplikacja już z niej nie korzysta'
 }
 
+Table reading_rules {
+  id int [pk, increment]
+  name varchar(120) [not null]
+  field varchar(64) [not null]
+  label varchar(120) [not null]
+  sender_match varchar(255)
+  subject_match varchar(255)
+  is_active boolean [not null, default: true]
+  created_by_user_id int
+  created_at timestamp
+  updated_at timestamp
+  indexes { (name, field, label) [unique] }
+  Note: 'szablony odczytu wniosków (Etap 11): własne etykiety czytnika wiadomości, warunki to zwykłe fragmenty tekstu'
+}
+
+Table beneficiary_employments {
+  id int [pk, increment]
+  beneficiary_id int [not null]
+  payer_id int [not null]
+  started_on date [not null]
+  ended_on date [note: 'NULL = okres otwarty']
+  note varchar(500)
+  created_by_user_id int
+  created_at timestamp
+  updated_at timestamp
+  open_marker tinyint [note: 'wyliczana: 1 dla okresu otwartego, NULL dla zamkniętego']
+  indexes { (beneficiary_id, payer_id, open_marker) [unique] }
+  Note: 'historia firm osoby (Etap 12): kilka otwartych okresów naraz, najwyżej jeden na parę osoba–firma'
+}
+
+Table certificate_payers {
+  id int [pk, increment]
+  certificate_id int [not null]
+  payer_id int [not null]
+  started_on date [not null]
+  ended_on date [note: 'NULL = okres otwarty']
+  note varchar(500)
+  created_by_user_id int
+  created_at timestamp
+  open_marker tinyint [note: 'wyliczana: 1 dla okresu otwartego, NULL dla zamkniętego']
+  indexes { (certificate_id, open_marker) [unique] }
+  Note: 'historia płatników certyfikatu (Etap 12): jedyny otwarty okres odpowiada certificates.payer_id'
+}
+
 // --- relacje (strzałka od strony „wiele” do strony „jeden”) ---
 Ref: users.beneficiary_id > beneficiaries.id [delete: set null]
 Ref: payers.created_by_user_id > users.id [delete: set null]
@@ -285,3 +329,10 @@ Ref: registration_drafts.created_by_user_id > users.id [delete: set null]
 Ref: registration_drafts.reviewed_by_user_id > users.id [delete: set null]
 Ref: email_verifications.user_id > users.id [delete: cascade]
 Ref: login_otps.user_id > users.id [delete: cascade]
+Ref: reading_rules.created_by_user_id > users.id [delete: set null]
+Ref: beneficiary_employments.beneficiary_id > beneficiaries.id [delete: cascade]
+Ref: beneficiary_employments.payer_id > payers.id [delete: cascade]
+Ref: beneficiary_employments.created_by_user_id > users.id [delete: set null]
+Ref: certificate_payers.certificate_id > certificates.id [delete: cascade]
+Ref: certificate_payers.payer_id > payers.id [delete: cascade]
+Ref: certificate_payers.created_by_user_id > users.id [delete: set null]

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Rozdziały 5–9, bibliografia, spisy i załączniki części pisemnej (stan po Etapie 10)."""
+"""Rozdziały 5–9, bibliografia, spisy i załączniki części pisemnej (stan po Etapie 12)."""
 
 from __future__ import annotations
 
@@ -54,7 +54,7 @@ UNIT_TESTS = [
     ["ImapClientTest, WhiteListRegistryTest", "18", "klient IMAP na skryptowanym serwerze, odpowiedzi i błędy rejestru Białej Listy (w tym limit zapytań)"],
     ["ViesRegistryTest, CompositeCompanyRegistryTest", "17", "numery VAT z Unii w systemie VIES (także państwa nieujawniające danych), kierowanie numeru do właściwego rejestru i odporność na awarię jednego źródła"],
     ["KrsRegistryTest, CachedCompanyRegistryTest, LookupThrottleTest", "18", "uzupełnienie danych z Krajowego Rejestru Sądowego, pamięć podręczna odpowiedzi rejestru (bez zapamiętywania awarii) i limit zapytań na konto"],
-    ["RegistrationExtractorTest", "19", "odczyt wniosku z formularza, tabeli HTML i zwykłego zdania, polskie i angielskie etykiety, NIP z sumą kontrolną, odporność na wrogi HTML i przekroczone limity rozmiaru"],
+    ["RegistrationExtractorTest", "24", "odczyt wniosku z formularza, tabeli HTML i zwykłego zdania, polskie i angielskie etykiety, NIP z sumą kontrolną, powiadomienia dostawców (dane klienta z treści, pominięcie nadawcy i stopki), odporność na wrogi HTML i przekroczone limity rozmiaru"],
     ["CacheTest, ReportScheduleTest", "8", "pamięć podręczna agregatów i grupowanie harmonogramu wygaśnięć"],
     ["TarArchiveTest, CodeDeployerTest", "18", "własny czytnik archiwum tar.gz (nagłówki GNU i pax, uszkodzone dane) oraz reguły wdrożenia: pliki chronione i pomijane, odrzucenie ścieżek wychodzących poza katalog aplikacji"],
 ]
@@ -72,6 +72,9 @@ INTEGRATION_TESTS = [
     ["NotificationServiceTest", "12", "wiadomości, wątki, prośby załatwione, komunikaty systemowe, zakres odbiorców"],
     ["ReportServiceTest, SearchServiceTest, EventJournalTest", "18", "karty raportowe, wyszukiwarka z powodem dopasowania, oś czasu i dziennik administratora"],
     ["ExportServiceTest, ImportServiceTest, EmlImportServiceTest", "21", "eksport w zakresie danych konta, import z podglądem wycofywanym transakcją i uzupełnianiem danych firmy z rejestru, dopasowanie wiadomości EML"],
+    ["CompanyHistoryTest", "10", "historia firm osoby: nowa osoba otwiera okres, przeniesienie zostawia certyfikaty przy osobie i opcjonalnie zmienia płatnika, praca w dwóch firmach naraz i niemożność zakończenia ostatniej, zwykła edycja poprawia firmę, archiwizacja osoby i firmy kończy okresy, zmiany płatnika w płatności i odnowieniu, wyszukiwanie w archiwum po NIP-ie i datach"],
+    ["LapsedCertificateTest", "4", "przeterminowany certyfikat kwalifikowany: reguła dotyczy tylko typów kwalifikowanych po ostatnim dniu ważności, zadanie zamyka się wyłącznie archiwizacją, operator nie archiwizuje cudzych certyfikatów, zaplanowane przypomnienia wygasają"],
+    ["VendorNoticeIntakeTest, TransferAndTemplatesTest", "9", "powiadomienia dostawcy w kolejce wniosków (firma po numerze seryjnym lub adresie e-mail, ostrzeżenie o duplikacie, wybór firmy przez operatora, szablony odczytu) oraz import i eksport kont bez haseł, szablonów wiadomości i szablonów odczytu"],
     ["MigrationRunnerTest, DashboardCacheTest", "8", "idempotentne migracje, zgodność schematu, pamięć podręczna z kluczem roli"],
 ]
 
@@ -86,6 +89,8 @@ SCENARIOS = [
     ["S8", "Podgląd importu pliku CSV z błędnymi wierszami", "podgląd pokazuje wynik zapisu, a w bazie nic nie przybywa", "ImportServiceTest"],
     ["S9", "Eksport listy przez konto o ograniczonym zakresie", "plik zawiera tylko rekordy w zakresie konta; w dzienniku zdarzenie eksportu", "ExportServiceTest"],
     ["S10", "Migracje uruchomione na świeżym schemacie i na bazie ze starszego etapu", "brak zaległych migracji; kształt bazy identyczny", "MigrationRunnerTest"],
+    ["S11", "Osoba przechodzi do innej firmy, a potem pracuje w dwóch naraz", "stary okres zamknięty w dniu zmiany, nowy główny; certyfikaty nie są archiwizowane; ostatniej firmy nie da się zakończyć", "CompanyHistoryTest"],
+    ["S12", "Operator próbuje wysłać zaproszenie i odnowić przeterminowany certyfikat kwalifikowany", "odmowa (409); dozwolona wyłącznie archiwizacja", "LapsedCertificateTest"],
 ]
 
 OWASP = [
@@ -127,6 +132,15 @@ SUS_ITEMS = [
 ]
 
 
+def _test_run_listing() -> str:
+    """Treść zapisanego przebiegu testów (tylko ASCII, bez znaków sterujących)."""
+    path = REPO / "docs" / "testy" / "przebieg-testow-2026-12-12.txt"
+    if not path.is_file():
+        return "(brak pliku z przebiegiem testow)"
+    text = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", path.read_text(encoding="utf-8", errors="replace"))
+    return text.encode("ascii", "replace").decode("ascii").strip()
+
+
 def write_all(pdf) -> None:
     chapter5(pdf)
     chapter6(pdf)
@@ -152,21 +166,21 @@ def chapter5(pdf) -> None:
         ["Warstwa", "Technologia (wersja)", "Zastosowanie"],
         [
             ["Backend", "PHP 8.3 (wymagane ≥ 8.1), PDO", "logika biznesowa, API JSON, skrypty CLI; strict_types, klasy final, przestrzeń nazw App"],
-            ["Baza danych", "MySQL 8.4 (InnoDB, utf8mb4)", "ewidencja, historia zdarzeń, kolejki; CHECK, kolumny wyliczane, JSON"],
+            ["Baza danych", "MySQL 8.4 lokalnie, MariaDB na hostingu demonstracyjnym (InnoDB, utf8mb4)", "ewidencja, historia zdarzeń, kolejki; CHECK, kolumny wyliczane, JSON"],
             ["Frontend", "Vue 3.5 (bez kroku budowania), Tailwind CSS 3.4", "reaktywny panel; arkusz stylów budowany lokalnie i zapisany w repozytorium"],
             ["Poczta", "PHPMailer 6.9; SMTP + OAuth2 (XOAUTH2), Mailtrap, własny klient IMAP", "wiadomości z linkami, zaproszenia, przypomnienia, odbiór wniosków"],
             ["Integracje", "API Białej Listy podatników VAT (Ministerstwo Finansów)", "uzupełnianie danych firmy po NIP-ie"],
             ["Testy i jakość", "PHPUnit 11, PHPStan 2 (poziom 5), PHP-CS-Fixer 3", "testy jednostkowe i integracyjne, analiza statyczna, styl PSR-12"],
             ["Środowisko", "Windows, Laragon (Apache, PHP, MySQL); Composer; npm (tylko do stylów); Git, GitHub", "praca lokalna, kontrola wersji"],
-            ["Wdrożenie demonstracyjne", "bezpłatny hosting InfinityFree (LAMP), phpMyAdmin", "wersja do oglądania przez promotora, bez dostępu SSH"],
+            ["Wdrożenie demonstracyjne", "bezpłatny hosting InfinityFree (LAMP, MariaDB), phpMyAdmin", "wersja do oglądania przez promotora, bez dostępu SSH"],
         ],
         widths=(1.7, 3.6, 4.7),
         size=8.5,
     )
     pdf.paragraph(
-        "Kod aplikacji liczy około 18,7 tys. wierszy PHP w 108 plikach klas, 8,2 tys. wierszy JavaScript "
-        "w 19 plikach interfejsu oraz 8 tys. wierszy testów w 52 plikach; plik tłumaczeń polskich zawiera "
-        "ponad 1200 kluczy. Zależności Composera ograniczono do jednej biblioteki produkcyjnej (PHPMailer); "
+        "Kod aplikacji liczy około 22,7 tys. wierszy PHP w 122 plikach klas, 9,6 tys. wierszy JavaScript "
+        "w 21 plikach interfejsu oraz 10,5 tys. wierszy testów w 66 plikach; plik tłumaczeń polskich zawiera "
+        "ponad 1500 kluczy. Zależności Composera ograniczono do jednej biblioteki produkcyjnej (PHPMailer); "
         "pozostałe elementy — klient IMAP, parser wiadomości MIME, klient OAuth2, klient rejestru VAT — "
         "napisano samodzielnie, aby aplikacja działała na hostingu bez rozszerzeń takich jak mailparse "
         "czy imap."
@@ -276,6 +290,18 @@ def chapter5(pdf) -> None:
         "ARIA, dzięki czemu czytnik ekranu zapowiada „Ładowanie…” zamiast czytać puste pola."
     )
 
+    pdf.paragraph(
+        "Z przeglądu aplikacji na większym zestawie danych wynikły trzy wspólne komponenty, zapisane w "
+        "assets/js/inputs.js. Pole na plik (FileDrop) działa we wszystkich miejscach przyjmujących pliki — "
+        "wnioski, import CSV i XML, import wiadomości EML i załączniki: plik można przeciągnąć, wybrać "
+        "z dysku albo wkleić (Ctrl+V); wklejony tekst trafia wyłącznie do pola wskazanego kursorem. "
+        "Listy wyboru rekordów (SearchSelect) filtrują opcje w trakcie pisania, co przy kilkudziesięciu "
+        "firmach i kilkuset osobach zastępuje przewijanie długiej listy rozwijanej. Filtry tekstowe list "
+        "(CertiSub.textFilter) rozumieją spację jako „i”, kreskę pionową jako „lub”, minus przed słowem "
+        "jako wykluczenie oraz frazy w cudzysłowie. Okna formularzy mają stały nagłówek i przyciski, a "
+        "przewija się tylko treść, więc długi formularz nie jest już obcinany od góry."
+    )
+
     pdf.subheading("5.4. Implementacja dashboardu i formularzy")
     pdf.paragraph(
         "Pierwszym elementem, który widzi odwiedzający, jest strona główna (trzy rysunki poniżej) — krótko opisuje "
@@ -303,7 +329,7 @@ def chapter5(pdf) -> None:
         "Lista certyfikatów pokazuje m.in. rabat (np. -5%), status płatności i liczbę dni do wygaśnięcia."
     )
     screenshot(pdf, "certificates", "Lista certyfikatów z filtrami, rabatem, płatnością i statusem")
-    screenshot(pdf, "beneficiaries", "Lista użytkowników certyfikatów — każda osoba należy do firmy")
+    screenshot(pdf, "beneficiaries", "Lista użytkowników certyfikatów — każda osoba należy do firmy; przy osobach z kilkoma firmami widać firmy dodatkowe („+”) i dawne („dawniej”)")
     pdf.paragraph(
         "Formularze (dodawania i edycji certyfikatu, osoby, firmy) są podzielone na sekcje i pokazują "
         "błędy walidacji przy polach, zwracane przez serwer; po wyborze osoby firma podpowiada się "
@@ -390,6 +416,54 @@ def chapter5(pdf) -> None:
         "administratora."
     )
 
+    pdf.subheading("5.6. Historia firm osoby i płatników certyfikatu")
+    pdf.paragraph(
+        "Pierwotny model zakładał, że osoba należy do jednej firmy, a firmę edytuje się jak każde inne "
+        "pole. Przegląd aplikacji na danych zbliżonych do rzeczywistych pokazał, że to za mało: ta sama osoba "
+        "pracuje w kilku firmach naraz, zmienia pracodawcę w trakcie ważności certyfikatu, a certyfikat "
+        "opłaca czasem inna firma niż pracodawca i płatnik zmienia się z roku na rok. Od Etapu 12 firma "
+        "osoby jest więc historią okresów (tabela beneficiary_employments), a płatnik certyfikatu — "
+        "osobną historią (certificate_payers). Kolumny beneficiaries.payer_id i certificates.payer_id "
+        "zostały jako skrót do firmy głównej i bieżącego płatnika, dzięki czemu wszystkie wcześniejsze "
+        "zapytania, raporty i eksporty działają bez zmian."
+    )
+    pdf.paragraph(
+        "Zasady są cztery. Zmiana firmy kończy dotychczasowy okres w podanym dniu i otwiera nowy; nic nie "
+        "jest usuwane. Certyfikaty osoby nie są archiwizowane przy zmianie firmy, bo certyfikat "
+        "kwalifikowany należy do osoby, a nie do pracodawcy — płatnika zmienia się osobno i świadomie. "
+        "Ostatniej firmy osoby nie można zakończyć, co chroni łańcuch „firma → osoba → certyfikat”. Zwykła "
+        "edycja pola „Firma” jest traktowana jako poprawa pomyłki i tylko poprawia bieżący okres. Zapis "
+        "okresów wykonuje klasa CompanyHistory, a akcje udostępnia BeneficiaryService (moveCompany, "
+        "addCompany, endCompany, setPrimaryCompany, correctCompany); każda trafia do historii zdarzeń."
+    )
+    screenshot(pdf, "person_card", "Karta użytkownika certyfikatu z sekcją „Firmy (historia)”: osoba pracuje równolegle w dwóch firmach", 150)
+    screenshot(pdf, "person_companies", "Szczegóły osoby: okresy w firmach z przyciskami „Przenieś do firmy”, „Dodaj firmę”, „Zakończ”, „Ustaw jako główną” i „Popraw”", 150)
+    screenshot(pdf, "company_move", "Okno „Przenieś do innej firmy”: dzień zmiany, notatka i opcjonalna zmiana płatnika certyfikatów (domyślnie wyłączona)", 150)
+    pdf.paragraph(
+        "Historia płatników certyfikatu zapisuje się przy edycji certyfikatu, przy zmianie płatności "
+        "(księgowa podaje powód zmiany) oraz przy odnowieniu, w którego oknie można wskazać innego płatnika; "
+        "okres jest zamykany przy archiwizacji certyfikatu. Zakres danych zachowuje zasadę najmniejszych "
+        "uprawnień: firma dodatkowa osoby jest widoczna tak samo jak firma główna, filtr firm i wyszukiwarka "
+        "uwzględniają wszystkie jej obecne firmy, a archiwizacja firmy kończy okresy osób, dla których była "
+        "dodatkowa. Gdy wniosek e-mail dotyczy osoby już istniejącej, ale z inną firmą, firma z wniosku jest "
+        "dopisywana do osoby bez tworzenia duplikatu."
+    )
+    pdf.paragraph(
+        "Dawne firmy przeszukuje się w archiwum, na zakładce „Historia firm”: po osobie, adresie e-mail, "
+        "firmie, NIP-ie oraz numerze i nazwie certyfikatu, z filtrem dat (okresy zachodzące na wskazany "
+        "przedział) i stanu (obecne, zakończone). Każdy wiersz to jeden okres osoby w firmie z listą jej "
+        "certyfikatów, płatnikami i znacznikiem „płaciła”, a wynik można wyeksportować do CSV lub XML "
+        "(zbiór company_history) albo zarchiwizować osobę wprost z wyników."
+    )
+    screenshot(pdf, "archive_history", "Archiwum, zakładka „Historia firm” (205 okresów): osoby, firmy, daty od–do i certyfikaty z płatnikami", 150)
+    pdf.paragraph(
+        "Na wersji demonstracyjnej (stan z 12.12.2026) baza zawiera 38 firm, 154 osoby, 205 okresów "
+        "zatrudnienia, 312 certyfikatów i 316 okresów płatników. Dane pochodzą ze skryptu "
+        "scripts/seed-history-data.php, który dopisuje rekordy bez usuwania istniejących i można go "
+        "uruchamiać wielokrotnie: nazwy i numery NIP firm pochodzą z publicznego Wykazu podatników VAT, "
+        "a osoby, adresy i numery seryjne certyfikatów są wymyślone."
+    )
+
 
 # --------------------------------------------------------------------------------------------- 6
 def chapter6(pdf) -> None:
@@ -424,6 +498,13 @@ def chapter6(pdf) -> None:
         "uruchomienie tego samego dnia niczego nie powiela. Zadanie certyfikatu, którego opiekun ma "
         "wyłączone konto, pozostaje bez przydziału do czasu decyzji menedżera."
     )
+    pdf.paragraph(
+        "Wyjątkiem od procesu są przeterminowane certyfikaty kwalifikowane (CertificateService::isLapsed). "
+        "Po upływie ważności nie ma czego odnawiać, więc dla takiego certyfikatu usługi odmawiają "
+        "zaproszeń, przypomnień, ręcznych zadań, zmian statusu i odnowienia (kod 409), a skaner go nie "
+        "uwzględnia; pozostaje wyłącznie archiwizacja. Ponieważ operator nie ma ogólnego prawa "
+        "archiwizacji, dostał osobne uprawnienie certificates.archive_lapsed — dla tego jednego przypadku."
+    )
     pdf.data_table(
         "Statusy zadania odnowienia i dozwolone przejścia (klasa TaskService)",
         ["Status", "Znaczenie", "Dozwolone przejścia"],
@@ -454,7 +535,9 @@ def chapter6(pdf) -> None:
         "ma kod (renewal_invitation lub renewal_reminder), język, temat oraz treść HTML i tekstową z "
         "polami w nawiasach klamrowych: {imie}, {nazwisko}, {typ_certyfikatu}, {numer_seryjny}, "
         "{data_waznosci}, {dni_do_wygasniecia} i {platnik}. System dostarcza cztery szablony "
-        "domyślne (zaproszenie i przypomnienie, po polsku i po angielsku). Klasa TemplateRenderer "
+        "domyślne (zaproszenie i przypomnienie, po polsku i po angielsku); wersja demonstracyjna ma "
+        "dodatkowo dwa szablony informacyjne — o przeniesieniu osoby do innej firmy i o zmianie płatnika. "
+        "Szablony można eksportować i importować (CSV, XML). Klasa TemplateRenderer "
         "podstawia pola, przy czym w treści HTML wartości są escapowane, a w temacie usuwane są "
         "znaki sterujące, co zapobiega wstrzyknięciu kodu i nagłówków przez dane certyfikatu."
     )
@@ -526,7 +609,14 @@ def chapter6(pdf) -> None:
         "mailparse) dopasowuje nadawcę do osoby lub firmy, certyfikaty po numerach seryjnych i "
         "oznacza odpowiedzi na zaproszenia."
     )
-    screenshot(pdf, "exchange", "Widok „Import i eksport” — eksport zbiorów i kreator importu", 150)
+    pdf.paragraph(
+        "W Etapie 11 zakres wymiany rozszerzono o zbiory konfiguracyjne: konta personelu (zawsze bez "
+        "skrótów haseł), szablony wiadomości i szablony odczytu. Podgląd importu pokazuje teraz wartości, "
+        "a wiersze można odznaczyć przed zapisem, który następuje dopiero po potwierdzeniu; plik wskazuje "
+        "się przeciągnięciem, wyborem albo wklejeniem. Zbiór „historia firm” jest dostępny jako eksport z "
+        "archiwum."
+    )
+    screenshot(pdf, "exchange", "Widok „Import i eksport” — eksport dziewięciu zbiorów (w tym kont, szablonów i szablonów odczytu) oraz kreator importu z polem na plik", 150)
     screenshot(pdf, "events", "Dziennik zdarzeń administratora z filtrami", 150)
 
     pdf.subheading("6.5. Wnioski o certyfikat przesłane e-mailem")
@@ -560,6 +650,20 @@ def chapter6(pdf) -> None:
         "całość i podświetla pole w odpowiedniej sekcji. Do rejestru ewidencji nic nie trafia przed "
         "decyzją człowieka, a ta sama wiadomość (Message-ID lub skrót treści) nie powstaje drugi raz."
     )
+    pdf.paragraph(
+        "Wiadomości automatyczne wystawców certyfikatów (powiadomienia o wniosku lub certyfikacie) mają "
+        "inny układ niż wniosek napisany przez człowieka, dlatego od Etapu 11 czytnik traktuje je "
+        "osobno. Konwersja HTML na tekst usuwa style, skrypty i komentarze, wstawia nową linię po blokach "
+        "i komórkach tabeli i działa w czasie liniowym; wartość stojąca pod etykietą jest czytana tak "
+        "samo jak ta po dwukropku. W takiej wiadomości nadawcą i stopką z danymi firmy jest dostawca, "
+        "więc ich dane nie trafiają do wniosku — firmę ustala się po numerze seryjnym certyfikatu albo "
+        "adresie e-mail osoby, a gdy to nie wystarcza, wybiera ją operator z ewidencji. Własne etykiety "
+        "(np. „Nazwa pracodawcy” dla pola nazwy firmy) wprowadza administrator jako szablony odczytu "
+        "(tabela reading_rules): etykieta, pole formularza i opcjonalne warunki dotyczące nadawcy lub "
+        "tematu, wyłącznie jako fragmenty tekstu, bez wyrażeń regularnych. Szablony można eksportować "
+        "i importować, a etykiety wbudowane mają pierwszeństwo."
+    )
+    screenshot(pdf, "reading_rules", "Zakładka „Szablony odczytu” w widoku „Szablony i załączniki”: etykieta w wiadomości, pole formularza i warunek dotyczący nadawcy", 150)
     screenshot(pdf, "registrations", "Kolejka „Wnioski e-mail” (zakładki: do sprawdzenia, zatwierdzone, odrzucone)", 150)
     screenshot(pdf, "registration_review", "Ekran sprawdzenia wniosku: treść wiadomości i lista uwag obok formularza — w tej wiadomości nie było NIP-u, więc danych firmy nie dało się pobrać z rejestru", 150)
 
@@ -656,19 +760,19 @@ def chapter7(pdf) -> None:
 
     pdf.subheading("7.2. Testy funkcjonalne")
     pdf.paragraph(
-        "Pełny zestaw liczy 394 testy: 209 jednostkowych i 185 integracyjnych, w sumie 52 klasy "
-        "testowe. Tabele poniżej grupują je tematycznie wraz z liczbą przypadków i zakresem "
+        "Pełny zestaw liczy 422 testy: 214 jednostkowych i 208 integracyjnych, w sumie 56 klas "
+        "testowych. Tabele poniżej grupują je tematycznie wraz z liczbą przypadków i zakresem "
         "weryfikacji."
     )
     pdf.data_table(
-        "Testy jednostkowe (209 przypadków)",
+        "Testy jednostkowe (214 przypadków)",
         ["Klasa testowa", "Liczba", "Co sprawdza"],
         UNIT_TESTS,
         widths=(3.0, 0.9, 6.1),
         size=8,
     )
     pdf.data_table(
-        "Testy integracyjne na jednorazowej bazie MySQL (185 przypadków)",
+        "Testy integracyjne na jednorazowej bazie MySQL (208 przypadków)",
         ["Klasa testowa", "Liczba", "Co sprawdza"],
         INTEGRATION_TESTS,
         widths=(3.0, 0.9, 6.1),
@@ -755,14 +859,15 @@ def chapter7(pdf) -> None:
         "Podsumowanie wskaźników jakości",
         ["Wskaźnik", "Wartość", "Źródło / data"],
         [
-            ["Liczba testów", "394 (209 jednostkowych + 185 integracyjnych)", "PHPUnit 11.5, 26.10.2026"],
-            ["Wynik pełnego przebiegu z testami integracyjnymi", "394 z 394 zaliczonych, 19 486 asercji, czas 42 s", "przebieg z 26.10.2026"],
-            ["Przebieg bez testów integracyjnych", "209 wykonanych, 18 369 asercji, 185 pominiętych", "PHPUnit, 26.10.2026"],
-            ["Analiza statyczna PHPStan (poziom 5)", "brak błędów", "composer stan, 26.10.2026"],
-            ["Styl kodu PHP-CS-Fixer", "0 uwag w 210 plikach", "composer cs, 26.10.2026"],
-            ["Zgodność schematu", "190 kolumn, 87 pozycji indeksów, 32 klucze obce, 2 ograniczenia CHECK — identyczne w bazie aplikacji i bazie testowej", "porównanie information_schema, 2.10.2026"],
+            ["Liczba testów", "422 (214 jednostkowych + 208 integracyjnych)", "PHPUnit 11.5, 12.12.2026"],
+            ["Wynik pełnego przebiegu z testami integracyjnymi", "422 z 422 zaliczonych, 22 191 asercji, czas 51 s", "przebieg z 12.12.2026"],
+            ["Przebieg bez testów integracyjnych", "214 wykonanych, 20 926 asercji, 208 pominiętych", "PHPUnit, 12.12.2026"],
+            ["Analiza statyczna PHPStan (poziom 5)", "brak błędów", "composer stan, 12.12.2026"],
+            ["Styl kodu PHP-CS-Fixer", "0 uwag w 224 plikach", "composer cs, 12.12.2026"],
+            ["Zgodność schematu", "21 tabel, 217 kolumn, 128 pozycji indeksów, 39 kluczy obcych, 2 ograniczenia CHECK — identyczne w bazie aplikacji, bazie testowej i bazie wersji demonstracyjnej", "porównanie information_schema, 12.12.2026"],
+            ["Dane wersji demonstracyjnej", "312 certyfikatów (63 w archiwum), 154 osoby, 38 firm, 205 okresów zatrudnienia, 316 okresów płatników, 114 zadań, 51 zaproszeń, 8 wniosków e-mail, 19 kont w siedmiu rolach, 757 zdarzeń", "odczyt z działającej aplikacji i phpMyAdmin, 12.12.2026"],
             ["Pokrycie wymagań funkcjonalnych", "19 z 19 (F1–F19)", "macierz w docs/MAPA_PROJEKTU.md"],
-            ["Czas odpowiedzi API kart i wyszukiwarki", "poniżej 50 ms na danych demonstracyjnych", "pomiar lokalny, 17.09.2026"],
+            ["Czas odpowiedzi API na wersji demonstracyjnej", "mediana z pięciu pomiarów (wraz z transmisją): wyszukiwarka 104 ms, lista 249 certyfikatów 95 ms, historia firm (205 okresów) 90 ms", "pomiar z przeglądarki na hostingu współdzielonym, 12.12.2026"],
         ],
         widths=(3.4, 4.4, 2.2),
         size=8.5,
@@ -790,7 +895,7 @@ def chapter7(pdf) -> None:
         "demonstracyjnej narzędziem pobierającym kod z repozytorium (26.10.2026) nadpisany został plik "
         "config/database.php: w repozytorium zawiera on ustawienia lokalne, a na hostingu przechowywał "
         "dane logowania do bazy. Strona startowa, która nie korzysta z bazy, działała dalej, natomiast "
-        "logowanie i całe API zaczęły zwracać kod 500. Wszystkie 394 testy przechodziły, bo każdy z nich "
+        "logowanie i całe API zaczęły zwracać kod 500. Wszystkie ówczesne 394 testy przechodziły, bo każdy z nich "
         "otrzymuje połączenie z bazą testowej konfiguracji — żaden nie opisuje tego, co wolno nadpisać "
         "przy wdrożeniu. Poprawka objęła trzy elementy: plik trafił na listę chronionych, dane "
         "różniące się między serwerami wyniesiono do pliku config/database.local.php poza "
@@ -799,7 +904,16 @@ def chapter7(pdf) -> None:
         "konfiguracją środowiska jest częścią interfejsu systemu i powinna być opisana testem tak samo "
         "jak reguły biznesowe."
     )
-    screenshot(pdf, "tests_run", "Zapis pełnego przebiegu testów automatycznych (docs/testy/przebieg-testow-2026-10-26.txt)", 105)
+    pdf.paragraph(
+        "Wersja demonstracyjna działa na MariaDB, a testy i środowisko lokalne — na MySQL 8.4. Ten sam "
+        "schemat (21 tabel, 39 kluczy obcych) i te same migracje (piętnaście wpisów w schema_migrations) "
+        "zadziałały na obu silnikach; jedyna zauważona różnica to sposób raportowania kolumn JSON w "
+        "information_schema (MariaDB pokazuje je jako ograniczenia sprawdzające). Przegląd wersji "
+        "demonstracyjnej przed złożeniem pracy polegał na odczycie jej stanu z działającej aplikacji i "
+        "z phpMyAdmin, a nie z plików lokalnych, żeby liczby w pracy opisywały to, co faktycznie "
+        "oglądałby promotor."
+    )
+    code_block(pdf, "Zapis pełnego przebiegu testów automatycznych (docs/testy/przebieg-testow-2026-12-12.txt)", _test_run_listing())
 
 
 # --------------------------------------------------------------------------------------------- 8
@@ -815,7 +929,7 @@ def chapter8(pdf) -> None:
     pdf.subheading("8.1. Wymagania i uruchomienie")
     pdf.paragraph("Wymagania wstępne środowiska lokalnego:")
     for item in [
-        "PHP 8.1 lub nowszy z rozszerzeniami PDO i MySQL, MySQL 8 lub MariaDB 10.5+, Composer,",
+        "PHP 8.1 lub nowszy z rozszerzeniami PDO i MySQL, MySQL 8 lub MariaDB 10.5+ (wersja demonstracyjna działa na MariaDB), Composer,",
         "Apache z modułem mod_rewrite i AllowOverride All (np. Laragon); katalog aplikacji jest "
         "jednocześnie katalogiem głównym serwera,",
         "Node.js — opcjonalnie, tylko do przebudowy arkusza stylów (zbudowany plik jest w repozytorium).",
@@ -831,6 +945,9 @@ def chapter8(pdf) -> None:
         "php scripts/migrate.php — tworzy i aktualizuje schemat (nową bazę można utworzyć opcją --fresh, "
         "która usuwa wszystkie tabele — wyłącznie dla bazy tymczasowej),",
         "php scripts/seed-demo-data.php — opcjonalne dane demonstracyjne (konta demo mają ustawione hasła),",
+        "php scripts/seed-history-data.php — opcjonalny, większy zestaw danych testowych z historią firm "
+        "(dopisuje rekordy, nie usuwa istniejących; opcja --sql=plik.sql zapisuje to samo jako skrypt do "
+        "phpMyAdmin),",
         "adres aplikacji: http://localhost/assistent_subscription/.",
     ]:
         pdf.bullet(item)
@@ -855,6 +972,11 @@ def chapter8(pdf) -> None:
         "Rabat wpisuje się jako procent (np. -5%). Archiwizacja (menedżer, administrator) ukrywa "
         "rekord z bieżących list i zamyka otwarte zadanie jako porzucone; z archiwum rekord można "
         "przywrócić.",
+        "Zmiana firmy osoby: w szczegółach osoby sekcja „Firmy (historia)” ma przyciski „Przenieś do "
+        "firmy” (kończy dotychczasowy okres i otwiera nowy), „Dodaj firmę” (osoba w kilku firmach naraz), "
+        "„Zakończ”, „Ustaw jako główną” i „Popraw” (daty i notatka); pole „Firma” w formularzu edycji "
+        "tylko poprawia pomyłkę. Certyfikaty osoby nie są przy tym archiwizowane. Dawne firmy i okresy "
+        "wyszukuje zakładka „Historia firm” w archiwum.",
         "Użytkownicy certyfikatów i firmy: osoby nie można zarchiwizować, dopóki ma bieżące "
         "certyfikaty, a firmy — dopóki ma osoby lub certyfikaty. NIP jest sprawdzany sumą kontrolną "
         "i musi być unikalny.",
@@ -888,7 +1010,10 @@ def chapter8(pdf) -> None:
         "przycisk „Drukuj” tworzy wydruk bez menu.",
         "Eksport (menedżer i wyżej, szef, księgowa): przyciski CSV i XML przy listach, kartach i "
         "w widoku „Import i eksport”; CSV otwiera się w Excelu bez kreatora.",
-        "Import (administrator): kolejność firmy → użytkownicy certyfikatów → certyfikaty; krok "
+        "Pliki (wnioski, import, załączniki) wskazuje się przeciągnięciem na pole, kliknięciem albo "
+        "wklejeniem (Ctrl+V).",
+        "Import (administrator): kolejność firmy → użytkownicy certyfikatów → certyfikaty (potem konta "
+        "personelu, szablony wiadomości i szablony odczytu); krok "
         "„Sprawdź plik” pokazuje wynik dla każdego wiersza (nowy, aktualizacja, bez zmian, pominięty, "
         "błąd), a „Importuj” zapisuje poprawne wiersze; do pobrania są wzory plików.",
         "Wnioski e-mail (operator, menedżer, administrator): wczytanie pliku .eml lub odbiór ze "
@@ -904,7 +1029,8 @@ def chapter8(pdf) -> None:
         "Konta i role: dodawanie kont z rolą, edycja, przekazanie rekordów innemu kontu (np. przed "
         "odejściem pracownika), wysłanie linku do hasła, wyłączanie i włączanie kont; nie można "
         "wyłączyć własnego konta ani ostatniego administratora.",
-        "Szablony i załączniki: edycja treści z podglądem, język, aktywność; biblioteka plików do 10 MB.",
+        "Szablony i załączniki: edycja treści z podglądem, język, aktywność; biblioteka plików do 10 MB; "
+        "zakładka „Szablony odczytu” — własne etykiety dla wiadomości wskazanych dostawców.",
         "Ustawienia: margines odnowienia (30 dni), próg krytyczny (7 dni), odstęp między "
         "przypomnieniami (7 dni), limit przypomnień (3).",
         "Dziennik zdarzeń: wszystkie operacje z filtrami (szukaj, obszar, zdarzenie, autor, daty); "
@@ -923,6 +1049,7 @@ def chapter8(pdf) -> None:
             ["Nie widzę menu Archiwum lub Konta i role", "rola konta nie ma tych uprawnień (archiwum od menedżera, konta tylko administrator) — administrator zmienia rolę"],
             ["Zaproszenie ma status „Nieudane”", "błąd serwera pocztowego (treść w rejestrze) — sprawdzić config/mail.local.php, potem „Ponów”"],
             ["Nie przychodzi wiadomość z linkiem", "przy sterowniku sandbox sprawdzić skrzynkę Mailtrap; sprawdzić, czy konto nie jest wyłączone i czy nie przekroczono limitu wysyłek"],
+            ["Brak przycisków zaproszenia i odnowienia przy certyfikacie kwalifikowanym", "certyfikat przeterminowany — można go tylko zarchiwizować (409 przy próbie zaproszenia lub odnowienia)"],
             ["Skaner nie zakłada zadania", "certyfikat jest poza marginesem, w archiwum, ma otwarte zadanie albo zadanie dla tej daty zostało zamknięte"],
             ["Pulpit pokazuje stare liczby", "wskaźniki liczone są raz na 5 minut, a zapis danych je odświeża; sprawdzić prawa zapisu do storage/cache"],
             ["Import: „Nie znaleziono płatnika”", "najpierw zaimportować firmy, a w pliku osób i certyfikatów podać NIP lub dokładną nazwę"],
@@ -960,9 +1087,12 @@ def chapter9(pdf) -> None:
         "potwierdzeniem adresu, limitami prób i jednorazowymi tokenami,",
         "moduł wniosków e-mail z odczytem danych, uzupełnianiem firmy z rejestru VAT i zatwierdzaniem "
         "w jednej transakcji oraz powiadomienia wewnętrzne,",
-        "394 testy automatyczne, analiza statyczna na poziomie 5 bez błędów i dokumentacja "
+        "historia firm osoby (kilka firm naraz, okresy od–do) i płatników certyfikatu z przeszukiwalnym "
+        "archiwum, bez archiwizowania certyfikatów przy zmianie firmy,",
+        "422 testy automatyczne, analiza statyczna na poziomie 5 bez błędów i dokumentacja "
         "(instrukcja obsługi, opis bazy danych, opis API i poleceń CLI),",
-        "wersja demonstracyjna wdrożona na bezpłatnym hostingu bez dostępu SSH.",
+        "wersja demonstracyjna wdrożona na bezpłatnym hostingu bez dostępu SSH (MariaDB), z danymi "
+        "testowymi: 312 certyfikatów, 154 osoby i 38 firm.",
     ]:
         pdf.bullet(item)
     pdf.paragraph(
@@ -970,7 +1100,8 @@ def chapter9(pdf) -> None:
         "zwykłym hostingu bez kroku budowania, a brak zależności od CDN i rozszerzeń PHP pozwolił "
         "uruchomić ją także w sieci wewnętrznej. Decyzje projektowe podejmowane w trakcie prac — "
         "wydzielenie modułu prywatnego do osobnej aplikacji, zamiana ceny na rabat procentowy, "
-        "rozszerzenie ról do profili stanowisk, przejście z kodów OTP na hasła — ilustrują, że wymagania "
+        "rozszerzenie ról do profili stanowisk, przejście z kodów OTP na hasła, historia firm osoby "
+        "zamiast jednej wartości — ilustrują, że wymagania "
         "doprecyzowywały się wraz z poznawaniem dziedziny, a architektura warstwowa pozwoliła je "
         "wprowadzać bez przebudowy."
     )
@@ -1080,7 +1211,7 @@ def back_matter(pdf) -> None:
         "Najważniejsze katalogi projektu",
         ["Katalog", "Zawartość"],
         [
-            ["api/", "20 punktów wejścia API (każdy to jedna linia uruchamiająca kontroler)"],
+            ["api/", "21 punktów wejścia API (każdy to jedna linia uruchamiająca kontroler)"],
             ["classes/", "kod aplikacji: Service, Api, Http, Exchange, Intake, Auth, Mail, Migrations"],
             ["assets/", "interfejs: js (core, components, views), css (Tailwind), vendor (Vue), fonts"],
             ["cron/, scripts/", "zadania okresowe i narzędzia CLI (migracje, dane demo, hasła, test poczty)"],
